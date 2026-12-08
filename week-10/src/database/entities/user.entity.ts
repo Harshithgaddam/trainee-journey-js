@@ -1,3 +1,4 @@
+
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -18,6 +19,15 @@ export class User {
 
   @Column({ name: 'display_name', length: 100 })
   displayName: string;
+
+  @Column({
+    name: 'password_hash',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+    select: false,
+  })
+  passwordHash: string | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
