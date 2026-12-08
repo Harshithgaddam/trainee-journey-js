@@ -1,7 +1,7 @@
+
 import {
   Injectable,
   NotFoundException,
-  InternalServerErrorException,
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
@@ -23,8 +23,11 @@ export class TasksService {
   ) {}
 
   // GET /tasks
-  async findAll(): Promise<Task[]> {
+  async findAll(userId: number): Promise<Task[]> {
     return this.taskRepository.find({
+      where: {
+        user: { id: userId },
+      },
       order: {
         id: 'ASC',
       },
@@ -32,8 +35,16 @@ export class TasksService {
   }
 
   // GET /tasks/:id
-  async findOne(id: number): Promise<Task> {
-    const task = await this.taskRepository.findOneBy({ id });
+  async findOne(
+    id: number,
+    userId: number,
+  ): Promise<Task> {
+    const task = await this.taskRepository.findOne({
+      where: {
+        id,
+        user: { id: userId },
+      },
+    });
 
     if (!task) {
       throw new NotFoundException('Task not found');
@@ -47,19 +58,16 @@ export class TasksService {
     title: string,
     completed: boolean,
     status: TaskStatus,
+    userId: number,
   ): Promise<Task> {
-    // Find the default user.
     const user = await this.userRepository.findOneBy({
-      handle: 'default',
+      id: userId,
     });
 
     if (!user) {
-      throw new InternalServerErrorException(
-        'Default user not found. Run database migrations.',
-      );
+      throw new NotFoundException('User not found');
     }
 
-    // Create a task and associate it with the default user.
     const task = this.taskRepository.create({
       title,
       completed,
@@ -73,11 +81,12 @@ export class TasksService {
   // PATCH /tasks/:id
   async update(
     id: number,
-    title?: string,
-    completed?: boolean,
-    status?: TaskStatus,
+    title: string | undefined,
+    completed: boolean | undefined,
+    status: TaskStatus | undefined,
+    userId: number,
   ): Promise<Task> {
-    const task = await this.findOne(id);
+    const task = await this.findOne(id, userId);
 
     if (title !== undefined) {
       task.title = title;
@@ -95,17 +104,24 @@ export class TasksService {
   }
 
   // DELETE /tasks/:id
-  async remove(id: number): Promise<void> {
-    const task = await this.findOne(id);
+  async remove(
+    id: number,
+    userId: number,
+  ): Promise<void> {
+    const task = await this.findOne(id, userId);
 
     await this.taskRepository.remove(task);
   }
 
   // GET /tasks/status/:status
-  async findByStatus(status: TaskStatus): Promise<Task[]> {
+  async findByStatus(
+    status: TaskStatus,
+    userId: number,
+  ): Promise<Task[]> {
     return this.taskRepository.find({
       where: {
         status,
+        user: { id: userId },
       },
       order: {
         id: 'ASC',
